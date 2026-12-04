@@ -1,0 +1,40 @@
+name: Nightly API Tests & Report
+
+on:
+  schedule:
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman and htmlextra
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Run Postman Collection
+        continue-on-error: true
+        run: |
+          mkdir -p reports
+          newman run "Restful Booker Sanity.postman_collection.json" \
+            -r cli,htmlextra \
+            --reporter-htmlextra-export reports/index.html
+
+      - name: Deploy HTML Report to gh-pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./reports
